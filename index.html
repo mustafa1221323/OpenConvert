@@ -167,7 +167,7 @@ async function toCanvas(file, ext) {
 
 async function media(file, ext, i) {
   if (!ff) {
-    $("status").textContent = "Loading media engine (first time only)...";
+    $("status").textContent = `Starting media engine for ${file.name}...`;
     const f = FFmpeg.createFFmpeg({
       mainName: "main",
       corePath: "https://cdn.jsdelivr.net/npm/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js",
@@ -189,7 +189,9 @@ async function media(file, ext, i) {
     if (!data.length) throw new Error("empty output");
     save(data, base(file) + "." + ext);
   } finally {
-    for (const n of [input, output]) { try { ff.FS("unlink", n); } catch {} }
+    // This single-thread engine fails on a second run, so start a fresh one for each file.
+    try { ff.exit(); } catch {}
+    ff = null;
   }
 }
 
