@@ -38,6 +38,7 @@ h2{font-size:18px;margin:32px 0 12px}
 <div class="card">
 <label id="drop">Drop files here or click to choose<br><input type="file" id="file" multiple></label>
 <p id="list"></p>
+<button id="clear" type="button" hidden>Clear files</button>
 <div class="row"><select id="fmt" aria-label="Output format"></select><button id="go">Convert</button></div>
 <p id="status" role="status"></p>
 <progress id="bar" max="1" value="0"></progress>
@@ -85,7 +86,11 @@ for (const name of Object.keys(TOOLS)) {
 $("tools").firstChild.click();
 
 function pick(list) {
-  files = [...list];
+  // New selections are added to the list; the same file is not added twice.
+  const key = f => `${f.name}|${f.size}|${f.lastModified}`;
+  const have = new Set(files.map(key));
+  files = files.concat([...list].filter(f => !have.has(key(f))));
+  $("clear").hidden = !files.length;
   const mb = files.reduce((n, f) => n + f.size, 0) / 1048576;
   $("list").textContent = files.length ? `${files.length} file(s), ${mb.toFixed(1)} MB: ` +
     files.slice(0, 5).map(f => f.name).join(", ") + (files.length > 5 ? ` and ${files.length - 5} more` : "") : "";
@@ -120,7 +125,13 @@ function detect() {
     $("status").textContent = k === "mixed" ? "Choose files of one type at a time." : "This file type is not supported.";
   } else $("status").textContent = "";
 }
-$("file").onchange = e => pick(e.target.files);
+$("file").onchange = e => { pick(e.target.files); e.target.value = ""; };
+$("clear").onclick = () => {
+  files = [];
+  $("clear").hidden = true;
+  $("list").textContent = "";
+  detect();
+};
 $("drop").ondragover = e => e.preventDefault();
 $("drop").ondrop = e => { e.preventDefault(); pick(e.dataTransfer.files); };
 
